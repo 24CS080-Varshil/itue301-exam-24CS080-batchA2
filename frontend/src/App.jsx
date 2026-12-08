@@ -9,10 +9,8 @@ import LoginPage from "./pages/LoginPage";
 import BookAppointmentPage from "./pages/BookAppointmentPage";
 import MyAppointmentsPage from "./pages/MyAppointmentsPage";
 
-// Lazy loading
-const DoctorPanel = lazy(
-  () => import("./pages/DoctorPanel")
-);
+const DoctorPanel = lazy(() => import("./pages/DoctorPanel"));
+
 
 function App() {
   return (
@@ -44,14 +42,12 @@ function App() {
           path="/doctor"
           element={
             <ProtectedRoute requiredRole="doctor">
-              <Suspense fallback={<p className="loading">Loading Doctor Panel...</p>}>
+              <Suspense fallback={<h2>Loading doctor tools…</h2>}>
                 <DoctorPanel />
               </Suspense>
             </ProtectedRoute>
           }
         />
-
-        <Route path="*" element={<h2>404 - Page Not Found</h2>} />
       </Routes>
     </>
   );

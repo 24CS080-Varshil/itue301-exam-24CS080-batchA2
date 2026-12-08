@@ -12,6 +12,7 @@ function BookAppointmentPage() {
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   const timeSlots = [
     "09:00", "09:30", "10:00", "10:30",
@@ -57,25 +58,34 @@ function BookAppointmentPage() {
     setError("");
 
     try {
-      const data = await apiRequest("/appointments", {
-        method: "POST",
-        body: JSON.stringify({
-          doctorId,
-          date,
-          timeSlot,
-          visitType,
-        }),
-      });
+        setError("");
+        setSuccess("");
 
-      setMessage(data.message || "Appointment booked successfully!");
+        const data = await apiRequest("/appointments", {
+            method: "POST",
+            body: JSON.stringify({
+            doctorId,
+            date,
+            timeSlot,
+            visitType,
+            }),
+        });
 
-      setDoctorId("");
-      setDate("");
-      setTimeSlot("");
-      setVisitType("in-person");
-    } catch (err) {
-      setError(err.message);
-    }
+        const appointment = data.appointment || data;
+
+        setSuccess(
+            `Appointment booked successfully! Appointment No: ${appointment.appointmentNo}`
+        );
+
+        setDoctorId("");
+        setDate("");
+        setTimeSlot("");
+        setVisitType("in-person");
+        } catch (err) {
+        setError(err.message || "Unable to book appointment.");
+        } finally {
+        setLoading(false);
+        }
   }
 
   if (loading) {
@@ -84,6 +94,8 @@ function BookAppointmentPage() {
 
   return (
     <div className="page-container">
+        {success && <p className="success">{success}</p>}
+        {error && <p className="error">{error}</p>}
       <form className="form-card" onSubmit={handleSubmit}>
         <h1>Book Appointment</h1>
         <p>Choose your doctor and preferred time.</p>

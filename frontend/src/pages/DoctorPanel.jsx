@@ -1,15 +1,19 @@
 
+import NavBar from "../components/NavBar";
+
 function DoctorPanel() {
   return (
-    <div className="content-container">
-      <h1>Doctor Panel</h1>
-      <p>Welcome to the MediSlot Doctor Dashboard.</p>
+    <>
+      <NavBar />
 
-      <div className="dashboard-card">
-        <h2>Patient Management</h2>
-        <p>View appointments and manage patient visits.</p>
+      <div className="page-container">
+        <h1>Doctor Panel</h1>
+        <h2>Appointment Status Updates</h2>
+        <p>
+          Doctor tools will be available here to manage appointment statuses.
+        </p>
       </div>
-    </div>
+    </>
   );
 }
 
