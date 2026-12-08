@@ -9,8 +9,8 @@ function BookAppointmentPage() {
   const [timeSlot, setTimeSlot] = useState("");
   const [visitType, setVisitType] = useState("in-person");
 
-  const [loading, setLoading] = useState(true);
-  const [message, setMessage] = useState("");
+  const [loadingDoctors, setLoadingDoctors] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -33,7 +33,7 @@ function BookAppointmentPage() {
       } catch (err) {
         setError(err.message);
       } finally {
-        setLoading(false);
+        setLoadingDoctors(false);
       }
     }
 
@@ -54,54 +54,46 @@ function BookAppointmentPage() {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    setMessage("");
     setError("");
+    setSuccess("");
+    setSubmitting(true);
 
     try {
-        setError("");
-        setSuccess("");
+      const data = await apiRequest("/appointments", {
+        method: "POST",
+        body: JSON.stringify({ doctorId, date, timeSlot, visitType }),
+      });
 
-        const data = await apiRequest("/appointments", {
-            method: "POST",
-            body: JSON.stringify({
-            doctorId,
-            date,
-            timeSlot,
-            visitType,
-            }),
-        });
-
-        const appointment = data.appointment || data;
-
-        setSuccess(
-            `Appointment booked successfully! Appointment No: ${appointment.appointmentNo}`
-        );
-
-        setDoctorId("");
-        setDate("");
-        setTimeSlot("");
-        setVisitType("in-person");
-        } catch (err) {
-        setError(err.message || "Unable to book appointment.");
-        } finally {
-        setLoading(false);
-        }
+      setSuccess(
+        `Appointment booked successfully. Reference: ${data.appointment.appointmentNo}`
+      );
+      setDoctorId("");
+      setDate("");
+      setTimeSlot("");
+      setVisitType("in-person");
+    } catch (err) {
+      setError(err.message || "Unable to book appointment.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
-  if (loading) {
-    return <p className="loading">Loading doctors...</p>;
+  if (loadingDoctors) {
+    return <p className="loading">Loading available doctors…</p>;
   }
 
   return (
-    <div className="page-container">
-        {success && <p className="success">{success}</p>}
-        {error && <p className="error">{error}</p>}
-      <form className="form-card" onSubmit={handleSubmit}>
-        <h1>Book Appointment</h1>
-        <p>Choose your doctor and preferred time.</p>
-
-        {error && <p className="error">{error}</p>}
-        {message && <p className="success">{message}</p>}
+    <main className="page-container">
+      <div className="page-heading compact-heading">
+        <span className="eyebrow">Patient portal</span>
+        <h1>Book a visit</h1>
+        <p>Select an available doctor, preferred date, and appointment type.</p>
+      </div>
+      <section className="form-card" aria-labelledby="booking-title">
+        {success && <p className="success" role="status">{success}</p>}
+        {error && <p className="error" role="alert">{error}</p>}
+      <form className="booking-form" onSubmit={handleSubmit}>
+        <h2 id="booking-title">Appointment details</h2>
 
         <label>Select Doctor</label>
         <select
@@ -156,11 +148,12 @@ function BookAppointmentPage() {
           Payable fee: ₹{payableFee}
         </div>
 
-        <button type="submit" disabled={!selectedDoctor}>
-          Book Appointment
+        <button type="submit" disabled={!selectedDoctor || submitting}>
+          {submitting ? "Booking…" : "Book appointment"}
         </button>
       </form>
-    </div>
+      </section>
+    </main>
   );
 }
 

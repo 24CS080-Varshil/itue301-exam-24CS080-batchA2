@@ -76,15 +76,52 @@ router.post(
 
       appointmentEvents.emit("appointment-booked", {
         appointmentNo: appointment.appointmentNo,
-        doctorName: appointment.doctorId.name,
+        doctorName: result.doctorId.name,
         date: appointment.date.toISOString().split("T")[0],
-        timeSlot: appointment.timeSlot
-        });
+        timeSlot: appointment.timeSlot,
+      });
 
       return res.status(201).json({
         success: true,
         message: "Appointment booked successfully.",
         appointment: result,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+// GET /api/v1/appointments/doctor
+// Logged-in doctor sees appointments assigned to their linked doctor profile.
+router.get(
+  "/doctor",
+  authGuard,
+  authorize("doctor"),
+  async (req, res, next) => {
+    try {
+      const doctor = await Doctor.findOne({ userId: req.user.id });
+
+      if (!doctor) {
+        return res.status(404).json({
+          success: false,
+          message: "Doctor profile not found.",
+        });
+      }
+
+      const appointments = await Appointment.find({ doctorId: doctor._id })
+        .populate("patientId", "name email phone")
+        .sort({ date: 1, timeSlot: 1 });
+
+      return res.status(200).json({
+        success: true,
+        doctor: {
+          _id: doctor._id,
+          name: doctor.name,
+          specialization: doctor.specialization,
+          isAvailable: doctor.isAvailable,
+        },
+        appointments,
       });
     } catch (error) {
       next(error);
@@ -118,7 +155,7 @@ router.get(
 
 // PATCH /api/v1/appointments/:id/cancel
 // Only the appointment owner can cancel.
-router.patch("/:id/cancel", authGuard, async (req, res, next) => {
+router.patch("/:id/cancel", authGuard, authorize("patient"), async (req, res, next) => {
   try {
     const appointment = await Appointment.findById(req.params.id);
 

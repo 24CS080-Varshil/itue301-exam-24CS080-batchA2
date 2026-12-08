@@ -22,6 +22,17 @@ function errorHandler(err, req, res, next) {
 
   // Duplicate key errors
   if (err.code === 11000) {
+    if (
+      err.keyPattern?.doctorId &&
+      err.keyPattern?.date &&
+      err.keyPattern?.timeSlot
+    ) {
+      return res.status(409).json({
+        success: false,
+        message: "This appointment slot is already booked.",
+      });
+    }
+
     const field = Object.keys(err.keyPattern || {})[0] || "field";
 
     return res.status(409).json({

@@ -3,11 +3,12 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AppointmentCard from "../components/AppointmentCard";
 import { apiRequest } from "../services/api";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 
 function MyAppointmentsPage() {
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [cancellingId, setCancellingId] = useState("");
   const [error, setError] = useState("");
 
   const [status, setStatus] = useState("All");
@@ -62,6 +63,8 @@ function MyAppointmentsPage() {
 
       if (!appointment) return;
 
+      setCancellingId(appointment._id);
+
       const data = await apiRequest(
         `/appointments/${appointment._id}/cancel`,
         { method: "PATCH" }
@@ -84,16 +87,22 @@ function MyAppointmentsPage() {
       }
 
       setError(err.message || "Unable to cancel appointment.");
+    } finally {
+      setCancellingId("");
     }
   }
 
   if (loading) {
-    return <h2>Loading appointments...</h2>;
+    return <p className="loading">Loading your appointments…</p>;
   }
 
   return (
-    <div className="page-container">
-      <h1>My Appointments</h1>
+    <main className="content-container">
+      <div className="page-heading">
+        <span className="eyebrow">Patient portal</span>
+        <h1>My appointments</h1>
+        <p>Review upcoming and previous visits, or cancel a booked appointment.</p>
+      </div>
 
       {error && <p className="error">{error}</p>}
 
@@ -129,7 +138,8 @@ function MyAppointmentsPage() {
       {filteredAppointments.length === 0 ? (
         <p>No appointments found.</p>
       ) : (
-        filteredAppointments.map((appointment) => (
+        <div className="appointment-grid">
+        {filteredAppointments.map((appointment) => (
           <AppointmentCard
             key={appointment._id || appointment.appointmentNo}
             appointmentNo={appointment.appointmentNo}
@@ -140,10 +150,12 @@ function MyAppointmentsPage() {
             status={appointment.status}
             fee={appointment.fee}
             onCancel={handleCancel}
+            cancelling={cancellingId === appointment._id}
           />
-        ))
+        ))}
+        </div>
       )}
-    </div>
+    </main>
   );
 }
 

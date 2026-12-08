@@ -8,6 +8,7 @@ function AppointmentCard({
   status,
   fee,
   onCancel,
+  cancelling = false,
 }) {
   const statusColors = {
     booked: "#2563eb",
@@ -29,7 +30,7 @@ function AppointmentCard({
   );
 
   return (
-    <div className="appointment-card">
+    <article className="appointment-card">
       <div className="card-header">
         <h3>Appointment #{appointmentNo}</h3>
 
@@ -57,11 +58,12 @@ function AppointmentCard({
         <button
           className="cancel-btn"
           onClick={() => onCancel(appointmentNo)}
+          disabled={cancelling}
         >
-          Cancel
+          {cancelling ? "Cancelling…" : "Cancel appointment"}
         </button>
       )}
-    </div>
+    </article>
   );
 }
 

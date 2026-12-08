@@ -23,7 +23,7 @@ function App() {
         <Route
           path="/book"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute requiredRole="patient">
               <BookAppointmentPage />
             </ProtectedRoute>
           }
@@ -32,7 +32,7 @@ function App() {
         <Route
           path="/my-appointments"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute requiredRole="patient">
               <MyAppointmentsPage />
             </ProtectedRoute>
           }

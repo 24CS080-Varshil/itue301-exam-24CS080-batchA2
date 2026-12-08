@@ -1,6 +1,6 @@
 
 import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 
 function NavBar() {
   const { token, role, user, logout } = useAuth();
@@ -13,20 +13,27 @@ function NavBar() {
 
   return (
     <nav className="navbar">
-      <Link to="/" className="brand">MediSlot</Link>
+      <Link to={token && role === "doctor" ? "/doctor" : token ? "/book" : "/"} className="brand">
+        <span className="brand-mark">M</span>
+        MediSlot
+      </Link>
 
       <div className="nav-links">
         {token && (
           <>
-            <Link to="/book">Book Appointment</Link>
-            <Link to="/my-appointments">My Appointments</Link>
+            {role === "patient" && (
+              <>
+                <Link to="/book">Book Appointment</Link>
+                <Link to="/my-appointments">My Appointments</Link>
+              </>
+            )}
 
             {role === "doctor" && (
               <Link to="/doctor">Doctor Panel</Link>
             )}
 
-            <span className="welcome">
-              Hi, {user?.name}
+            <span className="welcome" title={role}>
+              {user?.name}
             </span>
 
             <button onClick={handleLogout} className="logout-btn">
