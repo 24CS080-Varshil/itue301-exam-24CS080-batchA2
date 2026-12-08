@@ -10,7 +10,8 @@ const validateAppointment = require("../middleware/validateAppointment");
 
 const router = express.Router();
 
-// POST /api/v1/appointments - Patient only
+// POST /api/v1/appointments
+// Patient books an appointment.
 router.post(
   "/",
   authGuard,
@@ -18,20 +19,26 @@ router.post(
   validateAppointment,
   async (req, res, next) => {
     try {
-      const { doctorId, date, timeSlot, visitType } = req.body;
+      const { doctorId, date, timeSlot } = req.body;
+      const visitType = req.body.visitType || "in-person";
 
       const doctor = await Doctor.findById(doctorId);
 
+      // Task 4: doctor missing or unavailable returns 400.
       if (!doctor || !doctor.isAvailable) {
-        return res.status(404).json({
+        return res.status(400).json({
           success: false,
-          message: "Doctor is not available.",
+          message: "Doctor does not exist or is unavailable.",
         });
       }
 
+      // Store date at midnight UTC.
+      const appointmentDate = new Date(`${date}T00:00:00.000Z`);
+
+      // Check for an existing non-cancelled appointment.
       const existingAppointment = await Appointment.findOne({
         doctorId,
-        date: new Date(`${date}T00:00:00.000Z`),
+        date: appointmentDate,
         timeSlot,
         status: { $ne: "cancelled" },
       });
@@ -43,30 +50,33 @@ router.post(
         });
       }
 
+      // Server calculates fee. Ignore client-supplied fee.
       const fee =
         visitType === "video"
           ? Math.round(doctor.consultationFee * 0.8)
           : doctor.consultationFee;
 
       const appointment = await Appointment.create({
-        appointmentNo: `MS-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        appointmentNo: `MS${Date.now()}${Math.floor(
+          1000 + Math.random() * 9000
+        )}`,
         patientId: req.user.id,
         doctorId,
-        date: new Date(`${date}T00:00:00.000Z`),
+        date: appointmentDate,
         timeSlot,
         visitType,
         fee,
         status: "booked",
       });
 
-      const populatedAppointment = await Appointment.findById(
+      const result = await Appointment.findById(
         appointment._id
       ).populate("doctorId", "name specialization");
 
-      res.status(201).json({
+      return res.status(201).json({
         success: true,
         message: "Appointment booked successfully.",
-        appointment: populatedAppointment,
+        appointment: result,
       });
     } catch (error) {
       next(error);
@@ -74,7 +84,8 @@ router.post(
   }
 );
 
-// GET /api/v1/appointments/my - Patient only
+// GET /api/v1/appointments/my
+// Logged-in patient sees their appointments.
 router.get(
   "/my",
   authGuard,
@@ -97,7 +108,8 @@ router.get(
   }
 );
 
-// PATCH /api/v1/appointments/:id/cancel - Owner only
+// PATCH /api/v1/appointments/:id/cancel
+// Only the appointment owner can cancel.
 router.patch("/:id/cancel", authGuard, async (req, res, next) => {
   try {
     const appointment = await Appointment.findById(req.params.id);
@@ -140,7 +152,8 @@ router.patch("/:id/cancel", authGuard, async (req, res, next) => {
   }
 });
 
-// PATCH /api/v1/appointments/:id/status - Doctor only
+// PATCH /api/v1/appointments/:id/status
+// Doctor can move appointment forward by exactly one status.
 router.patch(
   "/:id/status",
   authGuard,
@@ -149,11 +162,12 @@ router.patch(
     try {
       const { status } = req.body;
 
-      const nextStatus = {
-        booked: "checked-in",
-        "checked-in": "in-consultation",
-        "in-consultation": "completed",
-      };
+      const statusOrder = [
+        "booked",
+        "checked-in",
+        "in-consultation",
+        "completed",
+      ];
 
       const appointment = await Appointment.findById(req.params.id);
 
@@ -164,9 +178,10 @@ router.patch(
         });
       }
 
+      // Confirm that this appointment belongs to this doctor.
       const doctor = await Doctor.findOne({
-        userId: req.user.id,
         _id: appointment.doctorId,
+        userId: req.user.id,
       });
 
       if (!doctor) {
@@ -176,10 +191,16 @@ router.patch(
         });
       }
 
-      if (nextStatus[appointment.status] !== status) {
+      const currentIndex = statusOrder.indexOf(appointment.status);
+      const requestedIndex = statusOrder.indexOf(status);
+
+      if (
+        currentIndex === -1 ||
+        requestedIndex !== currentIndex + 1
+      ) {
         return res.status(400).json({
           success: false,
-          message: "Invalid next appointment status.",
+          message: "Appointment must move forward by exactly one status.",
         });
       }
 
@@ -192,7 +213,7 @@ router.patch(
 
       res.status(200).json({
         success: true,
-        message: "Appointment status updated.",
+        message: "Appointment status updated successfully.",
         appointment: updatedAppointment,
       });
     } catch (error) {

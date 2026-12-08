@@ -26,14 +26,20 @@ const appointmentSchema = new mongoose.Schema(
       type: String,
       required: true,
       enum: [
-        "09:00", "09:30", "10:00", "10:30",
-        "11:00", "11:30", "12:00", "12:30",
+        "09:00",
+        "09:30",
+        "10:00",
+        "10:30",
+        "11:00",
+        "11:30",
+        "12:00",
+        "12:30",
       ],
     },
     visitType: {
       type: String,
       enum: ["in-person", "video"],
-      required: true,
+      default: "in-person",
     },
     fee: {
       type: Number,
@@ -55,17 +61,22 @@ const appointmentSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Prevent two appointments for the same doctor, date and slot.
+// Doctor/date/slot index.
+// Partial unique index allows a cancelled slot to be booked again.
 appointmentSchema.index(
   { doctorId: 1, date: 1, timeSlot: 1 },
   {
     unique: true,
     partialFilterExpression: {
-      status: {
-        $in: ["booked", "checked-in", "in-consultation", "completed"],
-      },
+      status: { $ne: "cancelled" },
     },
   }
 );
+
+// Patient appointments sorted newest first.
+appointmentSchema.index({
+  patientId: 1,
+  date: -1,
+});
 
 module.exports = mongoose.model("Appointment", appointmentSchema);

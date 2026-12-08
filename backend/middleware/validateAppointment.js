@@ -2,8 +2,14 @@
 const mongoose = require("mongoose");
 
 const allowedSlots = [
-  "09:00", "09:30", "10:00", "10:30",
-  "11:00", "11:30", "12:00", "12:30",
+  "09:00",
+  "09:30",
+  "10:00",
+  "10:30",
+  "11:00",
+  "11:30",
+  "12:00",
+  "12:30",
 ];
 
 function validateAppointment(req, res, next) {
@@ -22,7 +28,7 @@ function validateAppointment(req, res, next) {
   ) {
     return res.status(400).json({
       success: false,
-      message: "Enter a valid date in YYYY-MM-DD format.",
+      message: "Date must be in YYYY-MM-DD format.",
     });
   }
 
@@ -50,11 +56,14 @@ function validateAppointment(req, res, next) {
   if (!allowedSlots.includes(timeSlot)) {
     return res.status(400).json({
       success: false,
-      message: "Invalid appointment time slot.",
+      message: "Invalid time slot.",
     });
   }
 
-  if (!["in-person", "video"].includes(visitType)) {
+  if (
+    visitType !== undefined &&
+    !["in-person", "video"].includes(visitType)
+  ) {
     return res.status(400).json({
       success: false,
       message: "Invalid visit type.",

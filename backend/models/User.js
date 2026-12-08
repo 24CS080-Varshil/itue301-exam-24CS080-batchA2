@@ -7,7 +7,6 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true,
-      minlength: 2,
     },
     email: {
       type: String,
@@ -20,7 +19,6 @@ const userSchema = new mongoose.Schema(
     password: {
       type: String,
       required: true,
-      minlength: 6,
       select: false,
     },
     phone: {
@@ -32,7 +30,6 @@ const userSchema = new mongoose.Schema(
       type: String,
       enum: ["patient", "doctor", "admin"],
       default: "patient",
-      required: true,
     },
   },
   { timestamps: true }

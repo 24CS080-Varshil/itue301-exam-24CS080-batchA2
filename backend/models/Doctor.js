@@ -3,12 +3,6 @@ const mongoose = require("mongoose");
 
 const doctorSchema = new mongoose.Schema(
   {
-    userId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
-      unique: true,
-    },
     name: {
       type: String,
       required: true,
@@ -21,12 +15,20 @@ const doctorSchema = new mongoose.Schema(
     consultationFee: {
       type: Number,
       required: true,
-      min: 1,
+      min: 100,
+      max: 5000,
     },
     isAvailable: {
       type: Boolean,
       default: true,
     },
+
+    // Links a doctor profile to its login account.
+    // This is used by the doctor-only API routes.
+    userId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        },
   },
   { timestamps: true }
 );
