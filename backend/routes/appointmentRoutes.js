@@ -7,6 +7,7 @@ const Doctor = require("../models/Doctor");
 const authGuard = require("../middleware/authGuard");
 const authorize = require("../middleware/authorize");
 const validateAppointment = require("../middleware/validateAppointment");
+const appointmentEvents = require("../events/appointmentEvents");
 
 const router = express.Router();
 
@@ -72,6 +73,13 @@ router.post(
       const result = await Appointment.findById(
         appointment._id
       ).populate("doctorId", "name specialization");
+
+      appointmentEvents.emit("appointment-booked", {
+        appointmentNo: appointment.appointmentNo,
+        doctorName: appointment.doctorId.name,
+        date: appointment.date.toISOString().split("T")[0],
+        timeSlot: appointment.timeSlot
+        });
 
       return res.status(201).json({
         success: true,

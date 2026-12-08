@@ -4,19 +4,32 @@ const express = require("express");
 const Doctor = require("../models/Doctor");
 const authGuard = require("../middleware/authGuard");
 const authorize = require("../middleware/authorize");
+const doctorCache = require("../utils/doctorCache");
 
 const router = express.Router();
 
-// GET /api/v1/doctors - Public
 router.get("/", async (req, res, next) => {
   try {
-    const doctors = await Doctor.find().select(
-      "name specialization consultationFee isAvailable"
-    );
+    const cachedDoctors = doctorCache.get("doctors:all");
 
-    res.status(200).json({
+    if (cachedDoctors) {
+      res.set("X-Cache", "HIT");
+
+      return res.status(200).json({
+        success: true,
+        doctors: cachedDoctors
+      });
+    }
+
+    const doctors = await Doctor.find().select("-__v");
+
+    doctorCache.set("doctors:all", doctors);
+
+    res.set("X-Cache", "MISS");
+
+    return res.status(200).json({
       success: true,
-      doctors,
+      doctors
     });
   } catch (error) {
     next(error);
@@ -40,6 +53,7 @@ router.patch("/:id", authGuard, authorize("doctor"), async (req, res, next) => {
 
     doctor.isAvailable = !doctor.isAvailable;
     await doctor.save();
+    doctorCache.del("doctors:all");
 
     res.status(200).json({
       success: true,
